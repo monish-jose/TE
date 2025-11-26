@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Leave Form</title>
+<style>
+body{font-family:Arial;margin:20px;}
+.container{max-width:800px;margin:auto;}
+label{display:block;margin-top:10px;}
+input,select{width:100%;padding:8px;margin-top:4px;}
+table{width:100%;border-collapse:collapse;margin-top:20px;}
+td,th{border:1px solid #ccc;padding:6px;text-align:left;}
+button{margin-top:15px;padding:10px 15px;}
+</style>
+</head>
+<body>
+<div class="container">
+<h2>Leave Form</h2>
+<label>Password</label>
+<input type="password" id="pw">
+<button onclick="login()">Login</button>
+
+<div id="form" style="display:none;">
+<label>Name of Thematic Expert</label><input id="expert">
+<label>Block</label><input id="block">
+<label>District</label><input id="district">
+<label>CL Availed</label><input id="cl_av">
+<label>CL Remaining</label><input id="cl_rem">
+<label>CO Availed</label><input id="co_av">
+<label>CO Remaining</label><input id="co_rem">
+
+<h3>November Activity</h3>
+<table id="tbl"><tr><th>Date</th><th>Activity</th></tr></table>
+
+<label>Upload Signature</label>
+<input type="file" id="sig" accept="image/*">
+<br>
+<button onclick="exportExcel()">Export Excel</button>
+<button onclick="exportPDF()">Export PDF</button>
+</div>
+
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script>
+function login(){
+ if(document.getElementById('pw').value==='admin123'){
+   document.getElementById('form').style.display='block';
+ } else alert('Wrong password');
+}
+
+window.onload=function(){
+ const tbl=document.getElementById('tbl');
+ for(let d=1; d<=30; d++){
+   const tr=document.createElement('tr');
+   tr.innerHTML=`<td>${d}-11-2025</td>
+   <td><select>
+   <option>Regular Working Day</option>
+   <option>Casual Leave</option>
+   <option>Compensatory Off</option>
+   <option>Working on Holiday</option>
+   <option>Additional Leave</option>
+   </select></td>`;
+   tbl.appendChild(tr);
+ }
+};
+
+function exportExcel(){
+ const wb=XLSX.utils.book_new();
+ const rows=[["Expert", document.getElementById('expert').value],
+ ["Block", document.getElementById('block').value]];
+ const tbl=document.getElementById('tbl');
+ for(let r=1; r<tbl.rows.length; r++){
+   rows.push([
+     tbl.rows[r].cells[0].innerText,
+     tbl.rows[r].cells[1].children[0].value
+   ]);
+ }
+ const ws=XLSX.utils.aoa_to_sheet(rows);
+ XLSX.utils.book_append_sheet(wb,ws,"Leave");
+ XLSX.writeFile(wb,"leave_form.xlsx");
+}
+
+async function exportPDF(){
+ const { jsPDF } = window.jspdf;
+ const doc=new jsPDF();
+ doc.text("Leave Form",10,10);
+ const expert=document.getElementById('expert').value;
+ doc.text("Expert: "+expert,10,20);
+ let y=30;
+ const tbl=document.getElementById('tbl');
+ for(let r=1; r<tbl.rows.length; r++){
+   doc.text(tbl.rows[r].cells[0].innerText+" - "+tbl.rows[r].cells[1].children[0].value,10,y);
+   y+=6;
+ }
+ const f=document.getElementById('sig').files[0];
+ if(f){
+   const img=await fToBase64(f);
+   doc.addImage(img,'PNG',10,y,40,20);
+ }
+ doc.save("leave_form.pdf");
+}
+function fToBase64(f){
+ return new Promise((res)=>{
+  const reader=new FileReader();
+  reader.onload=()=>res(reader.result);
+  reader.readAsDataURL(f);
+ });
+}
+</script>
+</body>
+</html>
